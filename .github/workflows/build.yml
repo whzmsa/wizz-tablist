@@ -35,8 +35,14 @@ jobs:
         run: chmod +x .wizz-core/gradlew && ./.wizz-core/gradlew -p .wizz-core build
       - name: build
         run: ./gradlew build -PcoreJar="$GITHUB_WORKSPACE/.wizz-core/build/libs/wizz-core-1.0.0.jar"
+      - name: build NeoForge core
+        run: ./.wizz-core/gradlew -p .wizz-core/neoforge build
+      - name: build NeoForge
+        run: ./gradlew -p neoforge build -PcoreJar="$GITHUB_WORKSPACE/.wizz-core/neoforge/build/libs/wizz-core-neoforge-1.0.0.jar"
       - name: capture build artifacts
         uses: actions/upload-artifact@v7
         with:
           name: Artifacts
-          path: build/libs/
+          path: |
+            build/libs/
+            neoforge/build/libs/

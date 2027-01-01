@@ -13,9 +13,6 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
 
 import me.whzmsa.mc.wizz.core.LegacyText;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -33,7 +30,7 @@ import net.minecraft.server.players.PlayerList;
  */
 public final class TabListManager {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
-	private static final Path CONFIG_PATH = FabricLoader.getInstance().getConfigDir().resolve("tab.json");
+	private static Path configPath;
 	private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm");
 
 	private static TabConfig config = new TabConfig();
@@ -47,30 +44,21 @@ public final class TabListManager {
 	private TabListManager() {
 	}
 
-	public static void init() {
+	public static void init(Path configDir) {
+		configPath = configDir.resolve("tab.json");
 		cacheConfigText();
 		loadConfig(true);
+	}
 
-		ServerTickEvents.END_SERVER_TICK.register(server -> {
-			tickCounter++;
+	public static void onTick(MinecraftServer server) {
+		tickCounter++;
+		if (tickCounter % 20 == 0) loadConfig(false);
+		int interval = Math.max(1, config.updateIntervalTicks);
+		if (tickCounter % interval == 0) refresh(server);
+	}
 
-			// Check for config edits once per second; applies without a server restart.
-			if (tickCounter % 20 == 0) {
-				loadConfig(false);
-			}
-
-			int interval = Math.max(1, config.updateIntervalTicks);
-			if (tickCounter % interval == 0) {
-				refresh(server);
-			}
-		});
-
-		// Send the tab list right away instead of making players wait for the next update.
-		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
-			if (config.enabled) {
-				sendTo(server, handler.getPlayer());
-			}
-		});
+	public static void onJoin(MinecraftServer server, ServerPlayer player) {
+		if (config.enabled) sendTo(server, player);
 	}
 
 	private static void refresh(MinecraftServer server) {
@@ -208,27 +196,27 @@ public final class TabListManager {
 
 	private static void loadConfig(boolean createIfMissing) {
 		try {
-			if (!Files.exists(CONFIG_PATH)) {
+			if (!Files.exists(configPath)) {
 				if (!createIfMissing) {
 					return;
 				}
 
-				Files.createDirectories(CONFIG_PATH.getParent());
+				Files.createDirectories(configPath.getParent());
 				TabConfig defaults = new TabConfig();
-				Files.writeString(CONFIG_PATH, GSON.toJson(defaults));
+				Files.writeString(configPath, GSON.toJson(defaults));
 				config = defaults;
 				cacheConfigText();
-				loadedMtime = Files.getLastModifiedTime(CONFIG_PATH).toMillis();
-				WizzTablist.LOGGER.info("Created default tab list config at {}", CONFIG_PATH);
+				loadedMtime = Files.getLastModifiedTime(configPath).toMillis();
+				TabLog.LOGGER.info("Created default tab list config at {}", configPath);
 				return;
 			}
 
-			long mtime = Files.getLastModifiedTime(CONFIG_PATH).toMillis();
+			long mtime = Files.getLastModifiedTime(configPath).toMillis();
 			if (mtime == loadedMtime) {
 				return;
 			}
 
-			TabConfig loaded = GSON.fromJson(Files.readString(CONFIG_PATH), TabConfig.class);
+			TabConfig loaded = GSON.fromJson(Files.readString(configPath), TabConfig.class);
 			if (loaded == null) {
 				throw new JsonParseException("config is empty");
 			}
@@ -236,13 +224,13 @@ public final class TabListManager {
 			config = loaded;
 			cacheConfigText();
 			loadedMtime = mtime;
-			WizzTablist.LOGGER.info("Loaded tab list config from {}", CONFIG_PATH);
+			TabLog.LOGGER.info("Loaded tab list config from {}", configPath);
 		} catch (Exception e) {
-			WizzTablist.LOGGER.warn("Could not load tab list config from {}: {}", CONFIG_PATH, e.getMessage());
+			TabLog.LOGGER.warn("Could not load tab list config from {}: {}", configPath, e.getMessage());
 
 			// Remember the broken file's timestamp so we don't spam the log every second.
 			try {
-				loadedMtime = Files.exists(CONFIG_PATH) ? Files.getLastModifiedTime(CONFIG_PATH).toMillis() : loadedMtime;
+				loadedMtime = Files.exists(configPath) ? Files.getLastModifiedTime(configPath).toMillis() : loadedMtime;
 			} catch (Exception ignored) {
 			}
 		}

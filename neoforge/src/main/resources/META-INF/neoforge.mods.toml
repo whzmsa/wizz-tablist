@@ -1,0 +1,24 @@
+license="AGPL-3.0-or-later"
+[[mods]]
+modId="wizz_tablist"
+version="${version}"
+displayName="Wizz Tablist"
+description="Configurable server tab list."
+[[dependencies.wizz_tablist]]
+modId="neoforge"
+type="required"
+versionRange="[26.3.0.119,)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.wizz_tablist]]
+modId="minecraft"
+type="required"
+versionRange="[26.3]"
+ordering="NONE"
+side="BOTH"
+[[dependencies.wizz_tablist]]
+modId="wizz_core"
+type="required"
+versionRange="[1.0.0,)"
+ordering="AFTER"
+side="BOTH"

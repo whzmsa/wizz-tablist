@@ -1,0 +1,30 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.152'
+}
+version = '1.0.0'
+group = 'me.whzmsa.mc.wizz'
+base { archivesName = "wizz-tablist-neoforge" }
+java { toolchain.languageVersion = JavaLanguageVersion.of(25); withSourcesJar() }
+sourceSets.main.java {
+    srcDir '../src/main/java'
+    exclude '**/WizzTablist.java'
+}
+def coreJar = file(providers.gradleProperty('coreJar').getOrElse('../../wizz-core/neoforge/build/libs/wizz-core-neoforge-1.0.0.jar'))
+dependencies { implementation files(coreJar) }
+tasks.withType(JavaCompile).configureEach {
+    doFirst {
+        if (!coreJar.isFile()) throw new GradleException("Wizz Core NeoForge jar not found at ${coreJar}. Build core's neoforge project first or pass -PcoreJar=/path/to/jar")
+    }
+}
+neoForge {
+    version = '26.3.0.119'
+    runs { server { server(); programArgument '--nogui' } }
+    mods { wizz_tablist { sourceSet(sourceSets.main) } }
+}
+processResources {
+    def modVersion = project.version
+    inputs.property 'version', modVersion
+    filesMatching('META-INF/neoforge.mods.toml') { expand version: modVersion }
+}
+jar { from('../LICENSE') { rename { 'LICENSE_wizz-tablist' } } }
