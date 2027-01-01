@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "wizz_tablist",
+  "version": "${version}",
+  "name": "wizz-tablist",
+  "description": "Configurable server tab list.",
+  "authors": [
+    "whzmsa"
+  ],
+  "license": "AGPL-3.0-or-later",
+  "environment": "*",
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*",
+    "wizz_core": ">=1.0.0"
+  },
+  "entrypoints": {
+    "main": [
+      "me.whzmsa.mc.wizz.tablist.WizzTablist"
+    ]
+  },
+  "breaks": {
+    "wizz": "*"
+  }
+}

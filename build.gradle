@@ -1,0 +1,41 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+    id 'maven-publish'
+}
+repositories {
+    mavenCentral()
+}
+// Override with -PcoreJar=/path/to/wizz-core.jar when core is elsewhere.
+def coreJar = file(providers.gradleProperty("coreJar").getOrElse("../wizz-core/build/libs/wizz-core-${project.core_version}.jar"))
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	implementation files(coreJar)
+}
+processResources {
+    def modVersion = project.version
+    inputs.property "version", modVersion
+    filesMatching("fabric.mod.json") { expand "version": modVersion }
+}
+tasks.withType(JavaCompile).configureEach {
+    options.release = 25
+    doFirst {
+        if (!coreJar.isFile()) {
+            throw new GradleException("Wizz Core jar not found at ${coreJar}. Build wizz-core first or pass -PcoreJar=/path/to/wizz-core.jar")
+        }
+    }
+}
+java {
+    withSourcesJar()
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
+}
+jar {
+    def projectName = project.name
+    inputs.property "projectName", projectName
+    from("LICENSE") { rename { "${it}_${projectName}" } }
+}
+publishing {
+    publications { create("mavenJava", MavenPublication) { from components.java } }
+}
